@@ -94536,6 +94536,15 @@ int desugar_eval_block_self_param(Compiler *c) {
     int recv = nt_kind(nt, id) == NK_CallNode ? nt_ref(nt, id, "receiver") : -1;
     if (recv < 0 || !nt_is_const_ref_kind(nt_kind(nt, recv))) continue;
     const char *nm = nt_str(nt, id, "name");
+    /* (`_1` and `it` are that one parameter: written out as |_1|) */
+    int nb = is_eval_exec_family(nm) ? nt_ref(nt, id, "block") : -1;
+    int np = nb >= 0 && nt_kind(nt, nb) == NK_BlockNode ? nt_ref(nt, nb, "parameters") : -1;
+    int nn = np >= 0 && nt_kind(nt, np) == NK_NumberedParametersNode ? (int)nt_int(nt, np, "maximum", 0) : 0;
+    if (nn > 0 && nn <= 9) {
+      int it = (int)nt_int(nt, np, "implicit_it", 0);
+      nt_node_set_ref(nt, nb, "parameters", numbered_block_params(c, np, nb, nn, it));
+      changed = 1;
+    }
     /* (class_exec and module_exec pass their own arguments, not the class: with none, the parameter is nil) */
     if (!nm || !is_class_eval_family(nm) || (ebs_program_defines(nt, n0, nm) && !nt_int(nt, id, "oce_builtin", 0))) continue;
     int exec = sp_streq(nm, "class_exec") || sp_streq(nm, "module_exec");
