@@ -5134,7 +5134,9 @@ void emit_slot_truthy(TyKind t, const char *ref, Buf *b) {
   case TY_INT: case TY_FLOAT: buf_printf(b, "(!(%s).nil)", ref); break;
   case TY_SYMBOL: buf_printf(b, "(%s != (sp_sym)-1)", ref); break;
   case TY_POLY:   buf_printf(b, "(sp_poly_truthy(%s))", ref); break;
-  default:        buf_printf(b, "(%s)", ref); break;
+  case TY_CLASS:  buf_printf(b, "(!sp_class_nil_p(%s))", ref); break;
+  /* (a Range, a Rational: a C struct, which holds no nil) */
+  default:        buf_printf(b, ty_is_struct_valued(t) ? "((void)(%s), 1)" : "(%s)", ref); break;
   }
 }
 /* Hold a nullable Integer or Float operand in a fresh temp -- `sp_oint _tN =
